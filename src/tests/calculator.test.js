@@ -5,6 +5,9 @@ const {
   subtract,
   multiply,
   divide,
+  modulo,
+  power,
+  squareRoot,
   calculate,
 } = require('../calculator');
 
@@ -58,18 +61,57 @@ describe('division', () => {
   });
 });
 
+describe('modulo', () => {
+  test('returns the remainder', () => {
+    expect(modulo(5, 2)).toBe(1);
+    expect(modulo(10, 3)).toBe(1);
+    expect(modulo(-10, 3)).toBe(-1);
+  });
+
+  test('rejects a zero divisor', () => {
+    expect(() => modulo(10, 0)).toThrow('Modulo by zero is not allowed.');
+  });
+});
+
+describe('power', () => {
+  test('raises the base to the exponent', () => {
+    expect(power(2, 3)).toBe(8);
+    expect(power(2, -2)).toBe(0.25);
+  });
+});
+
+describe('square root', () => {
+  test('returns the square root', () => {
+    expect(squareRoot(9)).toBe(3);
+    expect(squareRoot(16)).toBe(4);
+    expect(squareRoot(0)).toBe(0);
+  });
+
+  test('rejects negative and non-finite inputs', () => {
+    expect(() => squareRoot(-1)).toThrow(
+      'Square root of a negative number is not allowed.',
+    );
+    expect(() => squareRoot(Number.NaN)).toThrow(
+      'The input must be a finite number.',
+    );
+  });
+});
+
 describe('calculate', () => {
   test.each([
     [2, '+', 3, 5],
     [10, '-', 4, 6],
     [45, '*', 2, 90],
     [20, '/', 5, 4],
+    [5, '%', 2, 1],
+    [10, '%', 3, 1],
+    [2, '^', 3, 8],
   ])('calculates %s %s %s', (left, operator, right, expected) => {
     expect(calculate(left, operator, right)).toBe(expected);
   });
 
   test('rejects unsupported operators', () => {
-    expect(() => calculate(2, '%', 3)).toThrow('Unsupported operator');
+    expect(() => calculate(2, '?', 3)).toThrow('Unsupported operator');
   });
 
   test('rejects non-finite operands', () => {
@@ -92,6 +134,31 @@ describe('CLI', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout.trim()).toBe('8 * 2 = 16');
+  });
+
+  test.each([
+    ['5', '%', '2', '5 % 2 = 1'],
+    ['2', '^', '3', '2 ^ 3 = 8'],
+  ])('prints the result for %s %s %s', (left, operator, right, expected) => {
+    const result = spawnSync(
+      process.execPath,
+      [calculatorPath, left, operator, right],
+      { encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(expected);
+  });
+
+  test('prints a square root result', () => {
+    const result = spawnSync(
+      process.execPath,
+      [calculatorPath, 'sqrt', '16'],
+      { encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe('sqrt(16) = 4');
   });
 
   test('reports division by zero and exits unsuccessfully', () => {
